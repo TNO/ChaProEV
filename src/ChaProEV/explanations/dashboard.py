@@ -225,7 +225,7 @@ def make_dashboard() -> None:
         )
     with sliders[1]:
         stop_trigger: float = st.slider(
-            label='Charge trigger',
+            label='Charge stop',
             min_value=charge_trigger,
             max_value=100.0,
             value=75.0,
