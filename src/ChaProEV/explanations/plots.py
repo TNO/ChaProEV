@@ -178,7 +178,9 @@ def get_charge_trigger_figure(
     )
 
     # Inset background/frame
-    inset_bounds: list[float] = charge_trigger_settings.inset_bounds
+    inset_bounds: tuple[float, float, float, float] = (
+        charge_trigger_settings.inset_bounds
+    )
     inset_margin: float = charge_trigger_settings.inset_margin
 
     inset_background = Rectangle(
@@ -356,7 +358,7 @@ def make_plots() -> None:
 
     charge_trigger_settings: Box = plot_settings.charge_trigger
 
-    charge_trigger_figure: Figure = get_charge_trigger_figure(
+    get_charge_trigger_figure(
         charge_trigger_settings=charge_trigger_settings,
         colors=colors,
         file_settings=file_settings,
