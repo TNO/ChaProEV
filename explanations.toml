@@ -12,6 +12,7 @@ x_max = 1.0
 y_ticks = [0, 1]
 ytick_labels = ['0', 'Reference price']
 y_label = 'Charge price'
+y_label_dashboard = 'Charging price (€/kWh)'
 y_max = 100.0
 want_charge_color = 'TNO_action_blue'
 not_want_charge_color = 'TNO_action_orange'
@@ -19,6 +20,8 @@ charge_trigger = 0.25
 stop_trigger = 0.75
 steps=1_000
 line_color = 'TNO_ink'
+dashboard_line_color = 'TNO_white'
+dashboard_axes_text_color = 'TNO_white'
 
 # Inset position and range
 inset_bounds = [0.57, 0.53, 0.40, 0.40]

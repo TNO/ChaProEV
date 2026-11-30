@@ -346,7 +346,6 @@ def get_charge_trigger_figure(
     return charge_trigger_figure
 
 
-
 def make_plots() -> None:
     settings_path: Path = Path('explanations.toml')
     settings: Box = cook.parameters_from_TOML(settings_path)

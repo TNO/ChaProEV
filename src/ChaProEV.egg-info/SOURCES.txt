@@ -22,6 +22,7 @@ cha.csv
 charging strategies.png
 charging_infra.png
 eu-emblem-low-res.jpg
+explanations.toml
 grid_models.png
 mkdocs-PC-28624.yml
 mkdocs.yml
@@ -56,6 +57,11 @@ docs/Picture2.svg
 docs/Trips.png
 docs/Vehicle_Temperature_correction_factor.svg
 docs/_config.yml
+docs/charge_trigger.eps
+docs/charge_trigger.md
+docs/charge_trigger.pdf
+docs/charge_trigger.png
+docs/charge_trigger.svg
 docs/charging.md
 docs/consumption-PC-28624.md
 docs/consumption.md
@@ -88,6 +94,10 @@ docs/using-PC-28624.md
 docs/using.md
 docs/variants-PC-28624.md
 docs/variants.md
+docs/want_charge.eps
+docs/want_charge.pdf
+docs/want_charge.png
+docs/want_charge.svg
 docs/weather-PC-28624.md
 docs/weather.md
 docs/writing.md
@@ -172,6 +182,7 @@ src/ChaProEV/classic/run_time.py
 src/ChaProEV/classic/scenarios_module.py
 src/ChaProEV/classic/weather.py
 src/ChaProEV/classic/writing.py
+src/ChaProEV/explanations/dashbaord.py
 src/ChaProEV/explanations/plots.py
 src/ChaProEV/stochastic/ChaProEV_run.py
 src/ChaProEV/stochastic/charging.py
