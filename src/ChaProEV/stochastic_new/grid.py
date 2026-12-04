@@ -635,6 +635,7 @@ class PowerLine:
 class LocalGrid:
     transformer_capacity_kW: float
     power_lines: list[PowerLine]
+    transformer_EV_demand_matching: pl.DataFrame
 
     # @staticmethod
     # def create_nodes() -> list[Node]:
@@ -845,6 +846,12 @@ class LocalGrid:
         transformer_capacity_kW: float = (
             grid_parameters.transformer_capacity_kW
         )
+        line_simultaneity_factor: float = (
+            grid_parameters.line_simultaneity_factor
+        )
+        capacity_pool_for_lines: float = (
+            transformer_capacity_kW / line_simultaneity_factor
+        )
         amount_of_lines: int = grid_parameters.amount_of_power_lines
         line_capacity_weight_min: float = (
             grid_parameters.line_capacity_weight_min
@@ -877,7 +884,7 @@ class LocalGrid:
         ]
 
         line_powers_kW: list[float] = [
-            capacity_ratio * transformer_capacity_kW
+            capacity_ratio * capacity_pool_for_lines
             for capacity_ratio in line_capacity_ratios
         ]
 
@@ -1163,21 +1170,21 @@ class LocalGrid:
             random_generator=random_generator,
         )
 
-        total_charging_power_kW: float = sum(
-            charger.power_kW for charger in chargers
-        )
+        # total_charging_power_kW: float = sum(
+        #     charger.power_kW for charger in chargers
+        # )
 
-        if total_charging_power_kW > transformer_capacity_kW:
-            raise ValueError(
-                f'The total charger power ({total_charging_power_kW:.2f} kW) '
-                f'is larger than the transformer capacity '
-                f'({transformer_capacity_kW:.2f} kW). '
-                'Either increase the transformer capacity or reduce the total '
-                'charger power. The latter can be done by reducing the '
-                'nominal charger powers, increasing the proportion of street '
-                'chargers (as these are shared), and/or decreasing the street '
-                'charger connectivity.'
-            )
+        # if total_charging_power_kW > transformer_capacity_kW:
+        #     raise ValueError(
+        #         f'The total charger power ({total_charging_power_kW:.2f} kW) '
+        #         f'is larger than the transformer capacity '
+        #         f'({transformer_capacity_kW:.2f} kW). '
+        #         'Either increase the transformer capacity or reduce the total '
+        #         'charger power. The latter can be done by reducing the '
+        #         'nominal charger powers, increasing the proportion of street '
+        #         'chargers (as these are shared), and/or decreasing the street '
+        #         'charger connectivity.'
+        #     )
 
         # We create the power lines.
         # First, we distribute the transformer capacity among the lines.
@@ -1318,6 +1325,7 @@ class LocalGrid:
         return cls(
             transformer_capacity_kW=transformer_capacity_kW,
             power_lines=power_lines,
+            transformer_EV_demand_matching=pl.DataFrame(),
         )
 
 
@@ -1339,6 +1347,8 @@ def compute_EV_matching(
     For overloaded timesteps, also calculate the additional capacity required
     to accommodate the total demand. The results are stored in each power
     line's EV-demand-matching DataFrame.
+
+    We do the same at the transfomer level
     '''
 
     for power_line in local_grid.power_lines:
@@ -1366,7 +1376,7 @@ def compute_EV_matching(
             )
 
             line_EV_demand_from_grid += home_power
-        non_EV_header: str = (
+        non_EV_demand_header: str = (
             grid_parameters.EV_demand_matching_DF.non_EV_demand_header
         )
         EV_header: str = grid_parameters.EV_demand_matching_DF.EV_demand_header
@@ -1389,15 +1399,15 @@ def compute_EV_matching(
         power_line.EV_demand_matching = (
             power_line.EV_demand_matching.with_columns(
                 (
-                    pl.col(non_EV_header) + pl.col(EV_header)
+                    pl.col(non_EV_demand_header) + pl.col(EV_header)
                     > power_line.capacity_kW
                 ).alias(capacity_exceeded_header),
                 pl.when(
-                    pl.col(non_EV_header) + pl.col(EV_header)
+                    pl.col(non_EV_demand_header) + pl.col(EV_header)
                     > power_line.capacity_kW
                 )
                 .then(
-                    pl.col(non_EV_header)
+                    pl.col(non_EV_demand_header)
                     + pl.col(EV_header)
                     - power_line.capacity_kW
                 )
@@ -1405,3 +1415,46 @@ def compute_EV_matching(
                 .alias(extra_capacity_needed_header),
             )
         )
+
+    non_EV_demand_header: str = (
+        grid_parameters.EV_demand_matching_DF.non_EV_demand_header
+    )
+    EV_header: str = grid_parameters.EV_demand_matching_DF.EV_demand_header
+    capacity_exceeded_header: str = (
+        grid_parameters.EV_demand_matching_DF.capacity_exceeded_header
+    )
+    extra_capacity_needed_header: str = (
+        grid_parameters.EV_demand_matching_DF.extra_capacity_needed_header  # noqa:E501
+    )
+    # We now look at matching at tarnsformer level
+    transformer_EV_demand_matching: pl.DataFrame = (
+        pl.concat(
+            [
+                power_line.EV_demand_matching
+                for power_line in local_grid.power_lines
+            ]
+        )
+        .group_by(grid_parameters.EV_demand_matching_DF.time_header)
+        .agg(
+            pl.col(non_EV_demand_header).sum(),
+            pl.col(EV_header).sum(),
+        )
+        .sort(grid_parameters.EV_demand_matching_DF.time_header)
+        .with_columns(
+            (
+                pl.col(non_EV_demand_header) + pl.col(EV_header)
+                > local_grid.transformer_capacity_kW
+            ).alias(capacity_exceeded_header),
+            (
+                pl.col(non_EV_demand_header)
+                + pl.col(EV_header)
+                - local_grid.transformer_capacity_kW
+            )
+            .clip(lower_bound=0.0)
+            .alias(extra_capacity_needed_header),
+        )
+    )
+
+    local_grid.transformer_EV_demand_matching = transformer_EV_demand_matching
+
+    print(transformer_EV_demand_matching.filter(pl.col('Capacity exceeded?')))

@@ -42,6 +42,7 @@ def get_hourly_prices(
 def get_grid_congestion_figure(
     *,
     congestion_type: str,
+    domain:str,
     congestion_data_A: pl.DataFrame,
     congestion_data_B: pl.DataFrame,
     color_A: tuple[float, float, float],
@@ -70,7 +71,7 @@ def get_grid_congestion_figure(
         color=color_B,
     )
     grid_congestion_plot.set_title(
-        f'{congestion_type}',
+        f'{congestion_type} or {domain}',
         color=metrics_text_color,
     )
     grid_congestion_plot.set_xlabel('Hour in day', color=metrics_text_color)
@@ -311,12 +312,14 @@ def make_dashboard() -> None:
 
     mobility_metrics_A, mobility_metrics_B = st.columns(2)
 
-    grid_metrics_A, grid_metrics_B = st.columns(2)
+    transformer_grid_metrics_A, transformer_grid_metrics_B = st.columns(2)
+    line_grid_metrics_A, line_grid_metrics_B = st.columns(2)
 
     metric_plots_A, metric_plots_B = st.columns(2)
     grid_A, grid_B = st.columns(2)
     _, charging_plot_box, _ = st.columns([1, 2, 1])
-    _, grid_plot_box, _ = st.columns([1, 2, 1])
+    _, transformer_grid_plot_box, _ = st.columns([1, 2, 1])
+    _, lines_grid_plot_box, _ = st.columns([1, 2, 1])
 
     with st.sidebar:
         with st.form('scenario_settings'):
@@ -1514,11 +1517,18 @@ def make_dashboard() -> None:
                 )
 
             if (
-                'initial_proportion_timesteps_with_overload_A'
+                'initial_proportion_timesteps_with_overload_lines_A'
                 not in st.session_state
             ):
-                st.session_state.initial_proportion_timesteps_with_overload_A = (  # noqa:E501
-                    st.session_state.statistics_A.capacity_overloads.proportion_timesteps_with_overload  # noqa:E501
+                st.session_state.initial_proportion_timesteps_with_overload_lines_A = (  # noqa:E501
+                    st.session_state.statistics_A.capacity_overloads.proportion_timesteps_with_overload_lines  # noqa:E501
+                )
+            if (
+                'initial_proportion_timesteps_with_overload_transformer_A'
+                not in st.session_state
+            ):
+                st.session_state.initial_proportion_timesteps_with_overload_transformer_A = (  # noqa:E501
+                    st.session_state.statistics_A.capacity_overloads.proportion_timesteps_with_overload_transformer  # noqa:E501
                 )
             if 'initial_EV_proportion_A' not in st.session_state:
                 st.session_state.initial_EV_proportion_A = (
@@ -1533,11 +1543,18 @@ def make_dashboard() -> None:
                 )
 
             if (
-                'initial_proportion_timesteps_with_overload_B'
+                'initial_proportion_timesteps_with_overload_lines_B'
                 not in st.session_state
             ):
-                st.session_state.initial_proportion_timesteps_with_overload_B = (  # noqa:E501
-                    st.session_state.statistics_B.capacity_overloads.proportion_timesteps_with_overload  # noqa:E501
+                st.session_state.initial_proportion_timesteps_with_overload_lines_B = (  # noqa:E501
+                    st.session_state.statistics_B.capacity_overloads.proportion_timesteps_with_overload_lines  # noqa:E501
+                )
+            if (
+                'initial_proportion_timesteps_with_overload_transformer_B'
+                not in st.session_state
+            ):
+                st.session_state.initial_proportion_timesteps_with_overload_transformer_B = (  # noqa:E501
+                    st.session_state.statistics_B.capacity_overloads.proportion_timesteps_with_overload_transformer  # noqa:E501
                 )
             if 'initial_EV_proportion_B' not in st.session_state:
                 st.session_state.initial_EV_proportion_B = (
@@ -1591,23 +1608,19 @@ def make_dashboard() -> None:
 
     if scenario.grid.include_residential_grid_congestion:
         assert statistics_A.capacity_overloads is not None
-        with grid_metrics_A:
-            grid_metrics_A_1, grid_metrics_A_2, grid_metrics_A_3 = st.columns(
-                3
+        with transformer_grid_metrics_A:
+            transformer_grid_metrics_A_1, transformer_grid_metrics_A_2 = (
+                st.columns(2)
             )
-            with grid_metrics_A_1:
+            with transformer_grid_metrics_A_1:
                 st.metric(
-                    label='Average overloaded lines',
-                    value=f'{statistics_A.capacity_overloads.average_overloaded_lines:.4f}',  # noqa:E501
-                    delta=f'{statistics_A.capacity_overloads.average_overloaded_lines - st.session_state.initial_average_overloaded_lines_A:+.4f}',  # noqa:E501
+                    label='Percentage timesteps with transformer overload',
+                    value=f'{statistics_A.capacity_overloads.proportion_timesteps_with_overload_transformer:.2%}',  # noqa:E501
+                    delta=(
+                        f'{statistics_A.capacity_overloads.proportion_timesteps_with_overload_transformer - st.session_state.initial_proportion_timesteps_with_overload_transformer_A:.2%}'  # noqa:E501
+                    ),
                 )
-            with grid_metrics_A_2:
-                st.metric(
-                    label='Percentage timesteps with overload',
-                    value=f'{statistics_A.capacity_overloads.proportion_timesteps_with_overload:.2%}',  # noqa:E501
-                    delta=f'{statistics_A.capacity_overloads.proportion_timesteps_with_overload - st.session_state.initial_proportion_timesteps_with_overload_A:.2%}',  # noqa:E501
-                )
-            with grid_metrics_A_3:
+            with transformer_grid_metrics_A_2:
                 EV_proportion_A: float = (
                     scenario_A.users.users_pool_size
                     / scenario_A.grid.amount_of_households
@@ -1619,25 +1632,35 @@ def make_dashboard() -> None:
                         f'{EV_proportion_A - st.session_state.initial_EV_proportion_A:+.2f}'  # noqa:E501
                     ),
                 )
-        assert statistics_B.capacity_overloads is not None
-        with grid_metrics_B:
-            grid_metrics_B_1, grid_metrics_B_2, grid_metrics_B_3 = st.columns(
-                3
-            )
-            with grid_metrics_B_1:
+        with line_grid_metrics_A:
+            line_grid_metrics_A_1, line_grid_metrics_A_2 = st.columns(2)
+            with line_grid_metrics_A_1:
                 st.metric(
                     label='Average overloaded lines',
-                    value=f'{statistics_B.capacity_overloads.average_overloaded_lines:.4f}',  # noqa:E501
-                    delta=f'{statistics_B.capacity_overloads.average_overloaded_lines - st.session_state.initial_average_overloaded_lines_B:+.4f}',  # noqa:E501
+                    value=f'{statistics_A.capacity_overloads.average_overloaded_lines:.4f}',  # noqa:E501
+                    delta=f'{statistics_A.capacity_overloads.average_overloaded_lines - st.session_state.initial_average_overloaded_lines_A:+.4f}',  # noqa:E501
                 )
-            with grid_metrics_B_2:
+            with line_grid_metrics_A_2:
                 st.metric(
-                    label='Percentage timesteps with overload',
-                    value=f'{statistics_B.capacity_overloads.proportion_timesteps_with_overload:.2%}',  # noqa:E501
-                    delta=f'{statistics_B.capacity_overloads.proportion_timesteps_with_overload - st.session_state.initial_proportion_timesteps_with_overload_B:.2%}',  # noqa:E501
+                    label='Percentage timesteps with lines overload',
+                    value=f'{statistics_A.capacity_overloads.proportion_timesteps_with_overload_lines:.2%}',  # noqa:E501
+                    delta=f'{statistics_A.capacity_overloads.proportion_timesteps_with_overload_lines - st.session_state.initial_proportion_timesteps_with_overload_lines_A:.2%}',  # noqa:E501
                 )
 
-            with grid_metrics_B_3:
+        assert statistics_B.capacity_overloads is not None
+        with transformer_grid_metrics_B:
+            transformer_grid_metrics_B_1, transformer_grid_metrics_B_2 = (
+                st.columns(2)
+            )
+            with transformer_grid_metrics_B_1:
+                st.metric(
+                    label='Percentage timesteps with transformer overload',
+                    value=f'{statistics_B.capacity_overloads.proportion_timesteps_with_overload_transformer:.2%}',  # noqa:E501
+                    delta=(
+                        f'{statistics_B.capacity_overloads.proportion_timesteps_with_overload_transformer - st.session_state.initial_proportion_timesteps_with_overload_transformer_B:.2%}'  # noqa:E501
+                    ),
+                )
+            with transformer_grid_metrics_B_2:
                 EV_proportion_B: float = (
                     scenario_B.users.users_pool_size
                     / scenario_B.grid.amount_of_households
@@ -1648,6 +1671,20 @@ def make_dashboard() -> None:
                     delta=(
                         f'{EV_proportion_B - st.session_state.initial_EV_proportion_B:+.2f}'  # noqa:E501
                     ),
+                )
+        with line_grid_metrics_B:
+            line_grid_metrics_B_1, line_grid_metrics_B_2 = st.columns(2)
+            with line_grid_metrics_B_1:
+                st.metric(
+                    label='Average overloaded lines',
+                    value=f'{statistics_B.capacity_overloads.average_overloaded_lines:.4f}',  # noqa:E501
+                    delta=f'{statistics_B.capacity_overloads.average_overloaded_lines - st.session_state.initial_average_overloaded_lines_B:+.4f}',  # noqa:E501
+                )
+            with line_grid_metrics_B_2:
+                st.metric(
+                    label='Percentage timesteps with lines overload',
+                    value=f'{statistics_B.capacity_overloads.proportion_timesteps_with_overload_lines:.2%}',  # noqa:E501
+                    delta=f'{statistics_B.capacity_overloads.proportion_timesteps_with_overload_lines - st.session_state.initial_proportion_timesteps_with_overload_lines_B:.2%}',  # noqa:E501
                 )
 
     plt.style.use('fivethirtyeight')
@@ -1832,14 +1869,14 @@ def make_dashboard() -> None:
     for figure in grid_power_figures.values():
         plt.close(figure)
 
-    with grid_plot_box:
+    with transformer_grid_plot_box:
         if scenario.grid.include_residential_grid_congestion:
             assert statistics_A.capacity_overloads is not None
             assert statistics_B.capacity_overloads is not None
             congestion_types: list[str] = [
                 congestion_type
                 for congestion_type in (
-                    statistics_A.capacity_overloads.excess_per_hour.columns
+                    statistics_A.capacity_overloads.excess_per_hour_transformer.columns  # noqa:E501
                 )
                 if congestion_type != 'hour'
             ]
@@ -1848,20 +1885,53 @@ def make_dashboard() -> None:
                 options=congestion_types,
                 index=len(congestion_types) - 1,
             )
-            congestion_figure: Figure = get_grid_congestion_figure(
+            transformer_congestion_figure: Figure = get_grid_congestion_figure(
                 congestion_type=chosen_congestion_type,
+                domain='transformer',
                 congestion_data_A=(
-                    statistics_A.capacity_overloads.excess_per_hour
+                    statistics_A.capacity_overloads.excess_per_hour_transformer
                 ),
                 congestion_data_B=(
-                    statistics_B.capacity_overloads.excess_per_hour
+                    statistics_B.capacity_overloads.excess_per_hour_transformer
                 ),
                 color_A=color_A,
                 color_B=color_B,
                 metrics_text_color=metrics_text_color,
             )
-            st.pyplot(congestion_figure)
-            plt.close(congestion_figure)
+            st.pyplot(transformer_congestion_figure)
+            plt.close(transformer_congestion_figure)
+
+    with lines_grid_plot_box:
+        if scenario.grid.include_residential_grid_congestion:
+            assert statistics_A.capacity_overloads is not None
+            assert statistics_B.capacity_overloads is not None
+            congestion_types: list[str] = [
+                congestion_type
+                for congestion_type in (
+                    statistics_A.capacity_overloads.excess_per_hour_lines.columns  # noqa:E501
+                )
+                if congestion_type != 'hour'
+            ]
+            chosen_congestion_type: str = st.selectbox(
+                'Congestion type',
+                options=congestion_types,
+                index=len(congestion_types) - 1,
+            )
+            lines_congestion_figure: Figure = get_grid_congestion_figure(
+                congestion_type=chosen_congestion_type,
+                domain='lines',
+                congestion_data_A=(
+                    statistics_A.capacity_overloads.excess_per_hour_lines
+                ),
+                congestion_data_B=(
+                    statistics_B.capacity_overloads.excess_per_hour_lines
+                ),
+                color_A=color_A,
+                color_B=color_B,
+                metrics_text_color=metrics_text_color,
+            )
+            st.pyplot(lines_congestion_figure)
+            plt.close(lines_congestion_figure)
 
 
 def run_dashboard() -> None:

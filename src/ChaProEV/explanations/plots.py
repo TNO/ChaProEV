@@ -346,7 +346,7 @@ def get_charge_trigger_figure(
     )
 
     return charge_trigger_figure
-
+next trips in day in decision
 
 def make_plots() -> None:
     settings_path: Path = Path('explanations.toml')
