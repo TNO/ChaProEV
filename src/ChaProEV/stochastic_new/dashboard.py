@@ -42,7 +42,7 @@ def get_hourly_prices(
 def get_grid_congestion_figure(
     *,
     congestion_type: str,
-    domain:str,
+    domain: str,
     congestion_data_A: pl.DataFrame,
     congestion_data_B: pl.DataFrame,
     color_A: tuple[float, float, float],
