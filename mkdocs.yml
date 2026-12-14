@@ -10,6 +10,7 @@ nav:
       - Own driveway percentages: car_home_own_driveway.md
   - Approach:
     - Outputs: outputs.md
+    - Monte-Carlo: monte-carlo.md
   - Modules: 
     - Weather: weather.md
     - Run time: run_time.md
